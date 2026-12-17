@@ -3,8 +3,9 @@
 // router firmware (esp32-c6-zigbee-router.yaml) builds on: it brings the ESP-IDF framework, the
 // toolchain and every component the YAML uses, so it is pinned to one exact release: the pin in
 // requirements.txt (CI's pip install) and the image in docker-compose.yml, plus the `docker run`
-// examples in README.md. They move together in one PR, whose build check validates and compiles the
-// config with the new release. No external components, git packages or other pins exist here.
+// examples in README.md. All three are looked up on PyPI and move together in one PR, whose build
+// check validates and compiles the config with the new release. No external components, git
+// packages or other pins exist here.
 // Everything else (the other packages, the actions, the images) comes with the shared settings of
 // firsttris/workflows (renovate/default.json5): minor and patch updates once a month in one pull
 // request that merges itself when CI is green, majors on request in the dashboard.
@@ -14,20 +15,25 @@
   extends: ["github>firsttris/workflows//renovate/default.json5"],
   customManagers: [
     {
-      // The `docker run`/`podman run` examples in README.md name the same image tag
+      // The image tag in docker-compose.yml and in the `docker run`/`podman run` examples of
+      // README.md is looked up on PyPI as the `esphome` package, not on ghcr.io: the image carries
+      // no release date, so the three-day minimumReleaseAge of the shared settings let a new tag
+      // through at once while the pip pin waited three days (PR #23: image 2026.12.1,
+      // pip 2026.11.3). With one datasource all three wait for the same release. Each tag is
+      // published together with the PyPI release, so it exists by the time the PR comes.
       customType: "regex",
-      managerFilePatterns: ["/^README\\.md$/"],
+      managerFilePatterns: ["/^docker-compose\\.yml$/", "/^README\\.md$/"],
       matchStrings: ["ghcr\\.io/esphome/esphome:(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
-      depNameTemplate: "ghcr.io/esphome/esphome",
-      datasourceTemplate: "docker",
+      depNameTemplate: "esphome",
+      datasourceTemplate: "pypi",
     },
   ],
   packageRules: [
     {
-      // The pip package and the image, in one PR so requirements.txt, docker-compose.yml and the
-      // README cannot drift apart. Only releases like 2026.10.1: betas (2026.11.0b1) and the
-      // image's nightly tags (2026.11.0-dev20261030) are left out.
-      matchPackageNames: ["esphome", "ghcr.io/esphome/esphome"],
+      // requirements.txt, docker-compose.yml and the README in one PR, all on the same PyPI
+      // release, so they cannot drift apart. pep440 leaves out the betas (2026.12.0b1).
+      matchDatasources: ["pypi"],
+      matchPackageNames: ["esphome"],
       groupName: "ESPHome",
       sourceUrl: "https://github.com/esphome/esphome",
       commitMessageTopic: "ESPHome",
@@ -39,15 +45,17 @@
       dependencyDashboardApproval: false,
     },
     {
-      // pip (pep440) already leaves out the betas; the image also has nightly tags, so only
-      // YYYY.M.x counts there
+      // docker-compose.yml's image is updated by the regex manager above (PyPI versions); the
+      // docker-compose manager would look it up on ghcr.io again and open a second PR
+      matchManagers: ["docker-compose"],
       matchPackageNames: ["ghcr.io/esphome/esphome"],
-      versioning: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
+      enabled: false,
     },
     {
-      // The Python of the workflows (setup-python): ESPHome 2026.10.1 declares
-      // requires_python "<3.15,>=3.12.0" (PyPI), so pip cannot install it on 3.15. Drop this rule
-      // once an ESPHome release supports Python 3.15. (Matched by depName: setup-python's package
+      // The Python of the workflows (setup-python): ESPHome 2026.12.1 declares
+      // requires_python "<3.16,>=3.12.0", but some of its dependencies (ruamel.yaml.clib,
+      // inflate64, pybcj) have no Python 3.15 wheels yet, so pip has to build them. Drop this rule
+      // once ESPHome installs on 3.15 from wheels alone. (Matched by depName: setup-python's package
       // is actions/python-versions.)
       matchDepNames: ["python"],
       allowedVersions: "<3.15",
