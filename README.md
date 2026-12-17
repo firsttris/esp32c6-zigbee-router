@@ -162,7 +162,7 @@ docker compose restart
 
 ```bash
 podman run --rm --security-opt label=disable -v "$PWD":/config \
-  --device /dev/ttyACM0 ghcr.io/esphome/esphome:2026.11.1 \
+  --device /dev/ttyACM0 ghcr.io/esphome/esphome:2026.12.1 \
   run esp32-c6-zigbee-router.yaml --device /dev/ttyACM0
 ```
 
@@ -247,6 +247,10 @@ After flashing is complete, enable pairing mode on your Zigbee Coordinator:
 ---
 
 ## Upgrading from an Older Version
+
+### To ESPHome 2026.12
+
+ESPHome 2026.12 builds with ESP-IDF 6.1.1 instead of 5.5. The Zigbee SDK (esp-zigbee-lib 2.0.5) and the Zigbee partitions stay the same, so the router keeps its network and does not need to be paired again. Flash it over USB as usual and check in Zigbee2MQTT/ZHA that it rejoins and still routes. Update one router first, then the others.
 
 ### From ESPHome 2026.5 or 2026.6
 
