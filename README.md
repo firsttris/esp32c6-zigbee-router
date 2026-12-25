@@ -198,13 +198,16 @@ docker compose exec esphome esphome run /config/esp32-c6-zigbee-router.yaml --de
 ```bash
 docker compose up -d
 ```
-The ESPHome container starts the dashboard automatically. Open **http://localhost:6052** in your browser.
+The ESPHome container starts the dashboard ([ESPHome Device Builder](https://github.com/esphome/device-builder)) automatically. Open **http://localhost:6052** in your browser.
 
-> ⚠️ The dashboard has no password and listens on all interfaces (host networking). Only run it on a trusted network, or stop the container after flashing.
+> ⚠️ The dashboard listens on all interfaces (host networking) and has no password by default. Set one with the environment variables `ESPHOME_USERNAME` and `ESPHOME_PASSWORD` (`docker-compose.yml` passes them on, e.g. from a `.env` file), or only run it on a trusted network and stop the container after flashing.
 
-**Local Dashboard** (requires local ESPHome):
+> 🔒 Don't run the dashboard with an ESPHome older than **2026.11.3**. That release [fixed critical vulnerabilities](https://esphome.io/blog/2026/12/11/critical-security-update-in-esphome-2026-11-3/) in the Device Builder. Firmware on your devices is not affected.
+
+**Local Dashboard** (`esphome dashboard` was removed from ESPHome, the Device Builder is a separate package now):
 ```bash
-esphome dashboard .
+pip install -r requirements.txt esphome-device-builder
+esphome-device-builder --host 127.0.0.1 .
 ```
 Then open **http://localhost:6052** in your browser and use the web interface.
 
@@ -238,7 +241,7 @@ After flashing is complete, enable pairing mode on your Zigbee Coordinator:
 
 > **⏱️ Note:** The device will search for and join the network automatically within 30-60 seconds after boot. Keep pairing mode active until the device appears!
 
-> **💡 Note:** If the logs repeat `Failed to join network with status(0x03)` every few seconds, the router doesn't find a network that accepts new devices. Enable pairing mode on the coordinator. The router keeps retrying and joins within seconds.
+> **💡 Note:** If the logs repeat `Failed to join network with status(0x03)` every few seconds, the router doesn't find a network that accepts new devices. Enable pairing mode on the coordinator. The router tries about 10 times in a row, then only every **10 minutes**. Press the Reset button (or unplug it briefly) to make it try again right away.
 
 > **💡 Too far away?** Since 2026.7 ESPHome only joins over links with an LQI of at least **32**. If the router doesn't join at its final place, try pairing it closer to the coordinator or another router, and check the [antenna setting](#-step-2-choose-the-antenna-seeed-xiao-esp32c6-only).
 

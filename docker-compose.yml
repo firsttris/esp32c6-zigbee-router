@@ -6,6 +6,10 @@ services:
       # This repository is mounted as /config
       - ./:/config
       - /etc/localtime:/etc/localtime:ro
+    # Optional dashboard login, set both (e.g. in a .env file). Empty = no login.
+    environment:
+      - ESPHOME_USERNAME=${ESPHOME_USERNAME:-}
+      - ESPHOME_PASSWORD=${ESPHOME_PASSWORD:-}
     # USB device used for the first flash. Override with ESPHOME_DEVICE=/dev/ttyUSB0 docker compose up -d
     # The device must be plugged in when the container starts.
     devices:
